@@ -140,3 +140,6 @@ dmypy.json
 .vscode
 /.idea/
 /venv/
+
+# Generated documentation
+/site/

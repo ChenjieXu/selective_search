@@ -1,12 +1,12 @@
 # Selective Search
 
-English | [简体中文](README_CN.md)
+English | [简体中文](README_CN.md) · [Documentation](https://chenjiexu.github.io/selective_search/) · [Working example](https://chenjiexu.github.io/selective_search/#try-two-shapes)
 
 [![GitHub release](https://img.shields.io/github/v/release/ChenjieXu/selective_search?include_prereleases)](https://github.com/ChenjieXu/selective_search/releases/)
 [![PyPI](https://img.shields.io/pypi/v/selective_search)](https://pypi.org/project/selective-search/)
 [![Conda](https://img.shields.io/conda/v/chenjiexu/selective_search)](https://anaconda.org/ChenjieXu/selective_search)
 
-[![Travis Build Status](https://travis-ci.org/ChenjieXu/selective_search.svg?branch=master)](https://travis-ci.org/ChenjieXu/selective_search)
+[![Tests](https://github.com/ChenjieXu/selective_search/actions/workflows/tests.yml/badge.svg)](https://github.com/ChenjieXu/selective_search/actions/workflows/tests.yml)
 [![Codacy grade](https://img.shields.io/codacy/grade/8d5b9ce875004d458bdf570f4d719472)](https://www.codacy.com/manual/ChenjieXu/selective_search)
 
 This is a complete implementation of selective search in Python. I thoroughly read the related
@@ -17,24 +17,10 @@ to understand the basic principles of selective search and exercise code reading
 
 ## Installation
 
-Installing from [PyPI](https://pypi.org/project/selective-search/) is recommended :
+Use a fresh Python 3.12 environment. This tested revision includes the region size fix for the `numpy.bool` error seen with PyPI 1.1.0 on recent NumPy and SciPy.
 
-```
-$ pip install selective-search
-```
-
-It is also possible to install the latest version from [Github source](https://github.com/ChenjieXu/selective_search/):
-
-```
-$ git clone https://github.com/ChenjieXu/selective_search.git
-$ cd selective_search
-$ python setup.py install
-```
-
-Install from [Anaconda](https://anaconda.org/ChenjieXu/selective_search):
-
-```bash
-conda install -c chenjiexu selective_search
+```sh
+python -m pip install "https://github.com/ChenjieXu/selective_search/archive/2379e789b34e3b01e0dbe0d65020ef5c7a44c008.zip"
 ```
 
 ## Quick Start

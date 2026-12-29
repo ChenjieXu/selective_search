@@ -1,0 +1,31 @@
+<svg viewBox="0 0 768 304" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="t d">
+  <title id="t">Selective Search · 144 × 96</title>
+  <desc id="d">The first proposal spans the full input, the second surrounds the orange region and the third surrounds the blue region.</desc>
+  <rect width="768" height="304" rx="14" fill="#f7f9fd"/>
+  <defs>
+    <g id="input">
+      <rect width="144" height="96" fill="#eef3fb"/>
+      <rect x="20" y="16" width="42" height="56" fill="#1f5ed2"/>
+      <rect x="84" y="34" width="40" height="48" fill="#f38e2a"/>
+    </g>
+  </defs>
+  <g font-family="system-ui,sans-serif" fill="#182341" font-size="18" font-weight="600">
+    <text x="34" y="38">RGB</text><text x="220" y="38" fill="#455b79" font-size="14">144 × 96 px</text>
+    <text x="446" y="38">3 proposals</text>
+  </g>
+  <use href="#input" transform="translate(32 62) scale(2)"/>
+  <path d="M349 158h62m-12-12 12 12-12 12" fill="none" stroke="#526887" stroke-width="3" stroke-linecap="round"/>
+  <g transform="translate(446 62) scale(2)">
+    <use href="#input"/>
+    <g fill="none" stroke="#112748" stroke-width="1.2">
+      <rect width="144" height="96"/><rect x="81" y="31" width="46" height="54"/><rect x="17" y="13" width="48" height="62"/>
+    </g>
+    <g fill="#112748"><circle cx="144" cy="0" r="6"/><circle cx="127" cy="31" r="6"/><circle cx="65" cy="13" r="6"/></g>
+    <g font-family="system-ui,sans-serif" text-anchor="middle" fill="white" font-size="7.7" font-weight="bold">
+      <text x="144" y="2.6">1</text><text x="127" y="33.6">2</text><text x="65" y="15.6">3</text>
+    </g>
+  </g>
+  <g fill="#455b79" font-family="monospace" font-size="14">
+    <text x="33" y="282">image.shape = (96, 144, 3)</text><text x="447" y="282">(left, top, right, bottom)</text>
+  </g>
+</svg>

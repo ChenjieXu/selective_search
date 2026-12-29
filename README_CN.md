@@ -1,12 +1,12 @@
 # Selective Search
 
-简体中文 | [English](README.md)
+简体中文 | [English](README.md) · [中文手册](https://chenjiexu.github.io/selective_search/zh/) · [参数与筛选](https://chenjiexu.github.io/selective_search/guide/)
 
 [![GitHub release](https://img.shields.io/github/v/release/ChenjieXu/selective_search?include_prereleases)](https://github.com/ChenjieXu/selective_search/releases/)
 [![PyPI](https://img.shields.io/pypi/v/selective_search)](https://pypi.org/project/selective-search/)
 [![Conda](https://img.shields.io/conda/v/chenjiexu/selective_search)](https://anaconda.org/ChenjieXu/selective_search)
 
-[![Travis Build Status](https://travis-ci.org/ChenjieXu/selective_search.svg?branch=master)](https://travis-ci.org/ChenjieXu/selective_search)
+[![Tests](https://github.com/ChenjieXu/selective_search/actions/workflows/tests.yml/badge.svg)](https://github.com/ChenjieXu/selective_search/actions/workflows/tests.yml)
 [![Codacy grade](https://img.shields.io/codacy/grade/8d5b9ce875004d458bdf570f4d719472)](https://www.codacy.com/manual/ChenjieXu/selective_search)
 
 这是选择性搜索用Python的完整实现。 我仔细阅读了相关论文[[1]](#Uijlings)[[2]](#Felzenszwalb)[[3]](#koen)和作者MATLAB实现，相较于其他实现，本方法原汁原味的展示了原论文的思想。
@@ -14,24 +14,10 @@
 
 ## 安装
 
-推荐从 [PyPI](https://pypi.org/project/selective-search/) 安装:
+在新的 Python 3.12 环境中安装以下已验证的源码版本。它包含分区像素计数修复，可避免 PyPI 1.1.0 在新版 NumPy 与 SciPy 环境中出现的 `numpy.bool` 类型错误。
 
-```
-$ pip install selective-search
-```
-
-从 [Github源](https://github.com/ChenjieXu/selective_search/) 安装最新版本也是可选的:
-
-```
-$ git clone https://github.com/ChenjieXu/selective_search.git
-$ cd selective_search
-$ python setup.py install
-```
-
-从[Anaconda](https://anaconda.org/ChenjieXu/selective_search) 安装:
-
-```bash
-conda install -c chenjiexu selective_search
+```sh
+python -m pip install "https://github.com/ChenjieXu/selective_search/archive/2379e789b34e3b01e0dbe0d65020ef5c7a44c008.zip"
 ```
 
 ## 快速上手
