@@ -39,7 +39,7 @@ nav:
   - Quick start: index.md
   - Modes and filtering: guide.md
   - 中文快速入门: zh.md
-  - All project docs: https://chenjiexu.github.io/docs/
+  - All project docs: https://chenjiexu.github.io/docs/en/
 
 plugins:
   - search:
