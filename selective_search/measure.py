@@ -57,7 +57,19 @@ def calculate_color_hist(mask, img):
 
     for channel in range(channel_nums):
         layer = img[:, :, channel][mask]
-        hist = np.concatenate([hist] + [np.histogram(layer, BINS)[0]])
+        try:
+            counts = np.histogram(layer, BINS)[0]
+        except ValueError:
+            # Equal hues can differ by a few ULPs after RGB conversion.
+            # Only collapse a finite range too narrow for distinct bin edges.
+            if layer.dtype.kind != 'f' or not np.isfinite(layer).all():
+                raise
+            low, high = layer.min(), layer.max()
+            if not 0 < high - low <= BINS * np.spacing(max(abs(low), abs(high))):
+                raise
+            counts = np.zeros(BINS, dtype=np.intp)
+            counts[BINS // 2] = layer.size
+        hist = np.concatenate((hist, counts))
 
     # L1 normalize
     hist = hist / np.sum(hist)

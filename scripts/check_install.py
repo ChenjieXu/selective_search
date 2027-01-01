@@ -17,7 +17,9 @@ def check(tag=""):
     assert dist.metadata["Requires-Python"] == ">=3.8"
     assert any(link.startswith("Documentation, ") for link in dist.metadata.get_all("Project-URL", []))
     recipe = Path(__file__).resolve().parents[1] / "selective_search/meta.yaml"
-    assert '{% set version = "' + dist.version + '" %}' in recipe.read_text(encoding="utf-8")
+    lines = recipe.read_text(encoding="utf-8").splitlines()
+    if '{% set version = "' + dist.version + '" %}' not in lines or "  version: {{ version }}" not in lines:
+        raise SystemExit(f"Conda recipe must use the installed version {dist.version}")
     if tag and (not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", tag) or tag != f"v{dist.version}"):
         raise SystemExit(f"Release tag {tag!r} does not match a stable build of {dist.version}")
 

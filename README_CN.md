@@ -22,6 +22,8 @@
 python -m pip install "https://github.com/ChenjieXu/selective_search/archive/2379e789b34e3b01e0dbe0d65020ef5c7a44c008.zip"
 ```
 
+固定提交和 PyPI 旧包都显示 `1.1.0`，建议分别使用独立环境，并记录 Git 提交号。如需本地构建 Conda 包，请参阅[发布检查表](https://github.com/ChenjieXu/selective_search/blob/master/RELEASING.md#prepare)。
+
 ## 快速上手
 
 ```python

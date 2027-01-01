@@ -22,6 +22,8 @@ Use a fresh Python 3.12 environment. This tested revision includes the region si
 python -m pip install "https://github.com/ChenjieXu/selective_search/archive/2379e789b34e3b01e0dbe0d65020ef5c7a44c008.zip"
 ```
 
+Use a separate environment for the pinned archive. Both the older archive and PyPI report `1.1.0`. Record the Git revision when reproducing a result. For a local Conda build, see the [release checklist](https://github.com/ChenjieXu/selective_search/blob/master/RELEASING.md#prepare).
+
 ## Quick Start
 
 ```python

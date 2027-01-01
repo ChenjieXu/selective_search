@@ -5,6 +5,11 @@ on:
     branches: [master]
   pull_request:
   workflow_call:
+    inputs:
+      release_tag:
+        description: Optional stable tag to check against package metadata
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -31,12 +36,17 @@ jobs:
           python -m twine check --strict dist/*
       - name: Test the installed wheel without importing the checkout
         env:
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
           python -m venv "$RUNNER_TEMP/package"
           source "$RUNNER_TEMP/package/bin/activate"
-          python -m pip install dist/*.whl
-          python -m pip check
+          python -I -m pip install dist/*.whl
+          python -I -m pip check
+          # Verify the archive itself contains the recipe, checks and tests.
+          mkdir "$RUNNER_TEMP/source"
+          tar -xzf dist/*.tar.gz --strip-components=1 -C "$RUNNER_TEMP/source"
+          cd "$RUNNER_TEMP/source"
+          test -f tests/test_structure.py
           python -I scripts/check_install.py "$RELEASE_TAG"
           python -I -m unittest discover -s tests -v
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1

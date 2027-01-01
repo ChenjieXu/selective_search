@@ -2,28 +2,45 @@
 
 ## Unreleased
 
-The working version is 1.1.1.dev0. Size and fill use pixel area, black pixels have finite chromaticity, and single-mode searches avoid worker startup. The candidate boxes and their order can change. Preserve the commit and package versions when comparing experiments. The public 1.1.0 packages predate these fixes.
+The working version is 1.1.1.dev0. Size and fill use pixel area, black pixels have finite chromaticity, and single-mode searches avoid worker startup. Nearly identical hues can differ by a few floating-point steps after RGB conversion. When NumPy rejects such a narrow finite range, the affected channel is counted as constant. The candidate boxes and their order can change. Preserve the commit and package versions when comparing experiments. The public 1.1.0 packages predate these fixes.
 
 ## Prepare
 
-1. Choose an unused stable version. Replace the development version in this note, `setup.py` and `selective_search/meta.yaml` together. Keep the Conda build number at zero for a new version. Review both README files and the pinned examples before changing the recommended install command.
-2. In a clean checkout and disposable Python environment, run these commands with the actual tag in place of `vX.Y.Z`.
+1. In **Actions → Publish distributions → Run workflow**, select the branch to test. Leave the tag field blank for development builds. A manual run builds both channels and retains the packages as artifacts. It cannot run either upload job. For a release candidate, repeat the run on the reviewed commit with the proposed stable tag to catch a version mismatch.
+2. Choose an unused stable version. Replace the development version in this note, `setup.py` and `selective_search/meta.yaml` together. Keep the Conda build number at zero for a new version. Review both README files and the pinned examples before changing the recommended install command.
+3. From the checkout root in a disposable Python environment, set `RELEASE_TAG` to the proposed stable tag, or leave it unset for a development build. Start with an empty or absent `dist/` directory.
 
 ```sh
 python -m pip install build twine
 python -m build
 python -m twine check --strict dist/*
-python -m pip install dist/*.whl
+python -I -m pip install dist/*.whl
 python -m pip check
-python -I scripts/check_install.py vX.Y.Z
+python -I scripts/check_install.py "${RELEASE_TAG:-}"
 python -I -m unittest discover -s tests -v
 ```
 
-3. From a separate clean checkout with Miniforge and conda-build, run `conda build selective_search --no-anaconda-upload`. The recipe uses the local checkout and tests a noarch package. Keep generated archives outside the source tree.
-4. Verify that the GitHub secret `PYPI_PASSWORD` contains a project-scoped PyPI API token for the `__token__` user and `ANACONDA_TOKEN` permits uploading to the ChenjieXu channel. Never put tokens in a commit, release description or issue.
+4. Activate an environment with Miniforge and conda-build. Stay at the checkout root. Create a temporary build directory outside the checkout and unpack the source distribution built in step 3.
+
+```sh
+work=$(mktemp -d "${TMPDIR:-/tmp}/selective-search.XXXXXXXX")
+mkdir "$work/source"
+tar -xzf dist/*.tar.gz --strip-components=1 -C "$work/source"
+conda build "$work/source/selective_search" --package-format conda --no-anaconda-upload --output-folder "$work/packages"
+```
+
+   Conda's package test compares the rendered package version with the installed Python distribution. The recipe installs its wheel by package name so that `pip freeze` records the version instead of a build directory. The source archive includes the recipe. The noarch package omits Conda's rendered copy, which contains local paths. To exercise the local channel and its dependencies before uploading, continue in the same POSIX shell.
+
+```sh
+conda create --yes -p "$work/check" --override-channels -c "file://$work/packages" -c conda-forge python=3.12 pip selective_search
+conda run -p "$work/check" python -I "$work/source/scripts/check_install.py"
+conda run -p "$work/check" python -I -m unittest discover -s "$work/source/tests" -v
+```
+
+5. Verify that the GitHub secret `PYPI_PASSWORD` contains a project-scoped PyPI API token for the `__token__` user and `ANACONDA_TOKEN` permits uploading to the ChenjieXu channel. Never put tokens in a commit, release description or issue.
 
 ## Publish and recover
 
-Tag the reviewed, green commit on master. Publishing a stable GitHub Release triggers a fresh wheel install and tests on all configured interpreters. Drafts and prereleases do not publish packages. The tag must equal `v` followed by the stable package version. PyPI receives the tested Python 3.12 job's wheel and source distribution. Conda builds and tests the same tagged source independently.
+Tag the reviewed, green commit on master. Publishing a stable GitHub Release triggers a fresh wheel install and tests on all configured interpreters. Drafts and prereleases do not publish packages. The tag must equal `v` followed by the stable package version. Conda builds from the Python 3.12 job's tested source archive. Both upload jobs wait for the Conda build and tests. Each job downloads the exact artifacts it publishes.
 
 Check [PyPI](https://pypi.org/project/selective-search/), [Anaconda](https://anaconda.org/ChenjieXu/selective_search) and the release, then install each published build in a clean environment and run the isolated checks above from the same checkout. If one upload fails, inspect both registries and rerun only the failed job if its files are absent. Never move a public tag or overwrite an artifact. For a defective release, document the affected versions, direct users to a known working revision, and prepare a new patch version.
