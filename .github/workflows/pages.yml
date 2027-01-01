@@ -5,11 +5,17 @@ on:
     branches: [master]
     paths:
       - 'docs/**'
+      - 'examples/merges.py'
+      - 'selective_search/*.py'
+      - 'requirements.txt'
       - 'mkdocs.yml'
       - '.github/workflows/pages.yml'
   pull_request:
     paths:
       - 'docs/**'
+      - 'examples/merges.py'
+      - 'selective_search/*.py'
+      - 'requirements.txt'
       - 'mkdocs.yml'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
@@ -36,6 +42,9 @@ jobs:
       - name: Build the public manual
         run: |
           uv run --isolated --no-project --python 3.12 --with-requirements docs/requirements.txt mkdocs build --strict
+          uv run --isolated --no-project --python 3.12 --with . python -I examples/merges.py
+          test -s merges.html
+          mv merges.html site/merges.html
           test -s site/index.html
           test -s site/search/search_index.json
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1

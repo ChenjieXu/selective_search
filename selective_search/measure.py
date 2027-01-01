@@ -31,7 +31,7 @@ def _calculate_fill_sim(ri, rj, imsize):
         Fill similarity measures how well ri and rj fit into each other.
         BBij is the bounding box around ri and rj.
 
-        fill(ri, rj) = 1 − [size(BBij) − size(ri) − size(ri)] / size(image)
+        fill(ri, rj) = 1 − [size(BBij) − size(ri) − size(rj)] / size(image)
     """
 
     bbsize = (max(ri['box'][2], rj['box'][2]) - min(ri['box'][0], rj['box'][0])) * (
@@ -57,7 +57,19 @@ def calculate_color_hist(mask, img):
 
     for channel in range(channel_nums):
         layer = img[:, :, channel][mask]
-        hist = np.concatenate([hist] + [np.histogram(layer, BINS)[0]])
+        try:
+            counts = np.histogram(layer, BINS)[0]
+        except ValueError:
+            # Equal hues can differ by a few ULPs after RGB conversion.
+            # Only collapse a finite range too narrow for distinct bin edges.
+            if layer.dtype.kind != 'f' or not np.isfinite(layer).all():
+                raise
+            low, high = layer.min(), layer.max()
+            if not 0 < high - low <= BINS * np.spacing(max(abs(low), abs(high))):
+                raise
+            counts = np.zeros(BINS, dtype=np.intp)
+            counts[BINS // 2] = layer.size
+        hist = np.concatenate((hist, counts))
 
     # L1 normalize
     hist = hist / np.sum(hist)
@@ -70,7 +82,8 @@ def generate_lbp_image(img):
         img = img.reshape(img.shape[0], img.shape[1], 1)
     channel_nums = img.shape[2]
 
-    lbp_img = np.zeros(img.shape)
+    # The default eight-neighbour LBP encodes exactly eight bits.
+    lbp_img = np.empty(img.shape, dtype=np.uint8)
     for channel in range(channel_nums):
         layer = img[:, :, channel]
         lbp_img[:, :, channel] = local_binary_pattern(layer, 8, 1)
@@ -90,7 +103,7 @@ def calculate_texture_hist(mask, lbp_img):
     hist = np.array([])
 
     for channel in range(channel_nums):
-        layer = lbp_img[:, :, channel][mask]
+        layer = lbp_img[:, :, channel][mask].astype(np.float64, copy=False)
         hist = np.concatenate([hist] + [np.histogram(layer, BINS)[0]])
 
     # L1 normalize

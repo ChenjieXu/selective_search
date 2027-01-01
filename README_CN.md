@@ -1,68 +1,63 @@
 # Selective Search
 
-简体中文 | [English](README.md) · [中文手册](https://chenjiexu.github.io/selective_search/zh/) · [参数与筛选](https://chenjiexu.github.io/selective_search/guide/)
+简体中文 | [English](https://github.com/ChenjieXu/selective_search/blob/master/README.md) · [中文手册](https://chenjiexu.github.io/selective_search/zh/) · [参数与筛选](https://chenjiexu.github.io/selective_search/guide/)
 
 [![GitHub release](https://img.shields.io/github/v/release/ChenjieXu/selective_search?include_prereleases)](https://github.com/ChenjieXu/selective_search/releases/)
 [![PyPI](https://img.shields.io/pypi/v/selective_search)](https://pypi.org/project/selective-search/)
 [![Conda](https://img.shields.io/conda/v/chenjiexu/selective_search)](https://anaconda.org/ChenjieXu/selective_search)
 
 [![Tests](https://github.com/ChenjieXu/selective_search/actions/workflows/tests.yml/badge.svg)](https://github.com/ChenjieXu/selective_search/actions/workflows/tests.yml)
-[![Codacy grade](https://img.shields.io/codacy/grade/8d5b9ce875004d458bdf570f4d719472)](https://www.codacy.com/manual/ChenjieXu/selective_search)
 
-这是选择性搜索用Python的完整实现。 我仔细阅读了相关论文[[1]](#Uijlings)[[2]](#Felzenszwalb)[[3]](#koen)和作者MATLAB实现，相较于其他实现，本方法原汁原味的展示了原论文的思想。
-而且本方法逻辑清晰，注释丰富，非常适合作为教学目的，让刚刚进入视觉领域的人了解选择性搜索的基本原理并锻炼代码阅读能力。
+从一张 RGB 图片中生成候选框，无需训练模型。算法先将图像分成小区域，再依据颜色、纹理、大小和空间填充程度合并相邻区域。每个候选框都可以直接用于 NumPy 裁剪。算法不预测类别或置信度。相关方法见[选择性搜索论文](#Uijlings)和[图像分割论文](#Felzenszwalb)。
 
-## 安装
+[逐步查看区域合并](https://chenjiexu.github.io/selective_search/merges.html)。从源码安装后也可以在仓库根目录运行 `python examples/merges.py`，生成可离线查看的 `merges.html`。
 
-在新的 Python 3.12 环境中安装以下已验证的源码版本。它包含分区像素计数修复，可避免 PyPI 1.1.0 在新版 NumPy 与 SciPy 环境中出现的 `numpy.bool` 类型错误。
+## 安装 1.2.0
+
+建议使用独立的 Python 3.12 环境。使用 1.2.0 源码时，在仓库根目录执行 `python -m pip install .`。若想直接安装发布包，请先在 [PyPI](https://pypi.org/project/selective-search/#history) 或[维护者的 Conda 频道](https://anaconda.org/ChenjieXu/selective_search/files) 确认相应版本已上架。下列命令任选其一。
 
 ```sh
-python -m pip install "https://github.com/ChenjieXu/selective_search/archive/2379e789b34e3b01e0dbe0d65020ef5c7a44c008.zip"
+python -m pip install "selective-search==1.2.0"
+# 使用 Conda 时可改用下面这条命令
+conda create -n proposals -c ChenjieXu -c conda-forge python=3.12 selective_search=1.2.0
 ```
+
+### 从 1.1.0 升级
+
+1.2.0 修复了 `numpy.bool` 区域大小错误，按像素数计算大小和填充相似度，处理极窄色相范围，逐像素归一化 `rgI` 色度，纯黑像素的色度为零。候选框和排序可能变化。复现实验时请记录具体提交和依赖版本。[历史源码](https://github.com/ChenjieXu/selective_search/commit/2379e789b34e3b01e0dbe0d65020ef5c7a44c008) 与 PyPI 旧包均显示 1.1.0，两者的代码有差异。
 
 ## 快速上手
 
 ```python
-import skimage.io
-from selective_search import selective_search
+import numpy as np
+from selective_search import box_filter, selective_search
 
-# 加载本地图片为numpy向量形式
-image = skimage.io.imread('path/to/image')
-
-# 使用单一模式运行选择性搜索
-boxes = selective_search(image, mode='single', random_sort=False)
+image = np.zeros((96, 144, 3), dtype=np.uint8)
+image[16:72, 20:62] = [31, 94, 210]
+boxes = selective_search(image, mode="single", random_sort=False)
+print(box_filter(boxes, min_size=20, topN=8))
 ```
 
-更详细的例子请参考仓库的 [这个部分](https://github.com/ChenjieXu/selective_search/tree/master/examples) 。
+第一个框可以覆盖整张图。坐标顺序为 `(左, 上, 右, 下)`，裁剪时不包含右边界和下边界。
 
 ## 参数
 
-### 模式
+先用 `single` 看候选框能否覆盖目标。若有遗漏，再尝试 `fast`。使用 `quality` 前建议先测量耗时和内存占用。大图可用 `selective_search(image, mode="fast", n_jobs=1)` 每次处理一组分割。默认 `-1` 使用可用的工作进程，数量最多与独立颜色空间和尺度组合数相同。不同相似度组合复用初始分割和特征。表中的次数是策略组合数量。
 
-三种模式对应多样化策略的各种组合。 下表列出了将不同的多样化策略（例如色彩空间，相似性度量，起始区域）组合在一起的方法。
+| 模式 | 颜色空间 | 相似度组合 | 初始分割尺度 k | 运行次数 |
+| --- | --- | --- | --- | ---: |
+| `single` | HSV | CTSF | 100 | 1 |
+| `fast` | HSV, Lab | CTSF, TSF | 50, 100 | 8 |
+| `quality` | HSV, Lab, I, rgI, H | CTSF, TSF, F, S | 50, 100, 150, 300 | 80 |
 
-| 模式    | 色彩空间       | 相似性度量 | 起始区域 (k) | 组合数量 |
-|---------|---------------------|---------------------|----------------------|------------------------|
-| 单一   | HSV                 | CTSF                | 100                  | 1                      |
-| 快速    | HSV, Lab            | CTSF, TSF           | 50, 100              | 8                      |
-| 质量 | HSV, Lab, rgI, H, I | CTSF, TSF, F, S     | 50, 100, 150, 300    | 80                     |
+C 比较颜色，T 比较纹理，S 优先合并较小区域，F 衡量合并后的区域是否紧密填充外接框。较大的 k 通常会产生较大的初始区域。
 
-* **色彩空间** [[源码]](https://github.com/ChenjieXu/selective_search/blob/master/selective_search/util.py#L23)  
-  最初的超分割算法和我们随后的分组算法都是在此色彩空间中执行的。
-
-* **相似性度量** [[源码]](https://github.com/ChenjieXu/selective_search/blob/master/selective_search/measure.py#L101)  
-  “CTSF”表示相似性度量是颜色相似性，纹理相似性，大小相似性和填充相似性的集合。
-
-* **起始区域** [[源码]](https://github.com/ChenjieXu/selective_search/blob/master/selective_search/util.py#L9)  
-  初始分组算法的参数[[2]](#Felzenszwalb), 有效地产生高质量的起始位置。 较大的k会导致分割倾向于较大的初始条纹区域。
-
-### 随机排序
-
-如果把随机排序设置为真， 函数将执行伪随机排序。 它仅更改边界框的顺序，而不是位置，这避免了在梳理多达80种不同策略的提案时过分强调大区域[[1]](#Uijlings)。
-如RCNN中的，这仅在选择具有较高排名的区域提案的子集时才产生重大影响。
+`random_sort=True` 会打乱候选框的优先级。设置 `topN` 后，排序会影响保留哪些框。复现实验时用默认的 `random_sort=False`。查看[参数说明和自定义策略](https://chenjiexu.github.io/selective_search/guide/)。
 
 ## 参考
 
-\[1\] <a name="Uijlings"> [J. R. R. Uijlings et al., Selective Search for Object Recognition, IJCV, 2013](https://ivi.fnwi.uva.nl/isis/publications/bibtexbrowser.php?key=UijlingsIJCV2013&bib=all.bib)  
-\[2\] <a name="Felzenszwalb"> [Felzenszwalb, P. F. et al., Efficient Graph-based Image Segmentation, IJCV, 2004](https://ivi.fnwi.uva.nl/isis/publications/bibtexbrowser.php?key=UijlingsIJCV2013&bib=all.bib)  
-\[3\] <a name='koen'> [Segmentation as Selective Search for Object Recognition](https://www.koen.me/research/selectivesearch/)
+\[1\] <a name="Uijlings"> [J. R. R. Uijlings et al., Selective Search for Object Recognition, IJCV, 2013](https://doi.org/10.1007/s11263-013-0620-5)<br>
+\[2\] <a name="Felzenszwalb"> [Felzenszwalb, P. F. et al., Efficient Graph-based Image Segmentation, IJCV, 2004](https://doi.org/10.1023/B:VISI.0000022288.19776.77)<br>
+\[3\] <a name='koen'> [Segmentation as Selective Search for Object Recognition](https://www.koen.me/research/selectivesearch/)<br>
+
+[贡献指南](https://github.com/ChenjieXu/selective_search/blob/master/CONTRIBUTING.md) · [安全反馈](https://github.com/ChenjieXu/selective_search/blob/master/SECURITY.md) · [发布流程](https://github.com/ChenjieXu/selective_search/blob/master/RELEASING.md)

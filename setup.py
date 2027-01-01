@@ -8,7 +8,13 @@ with open('requirements.txt') as f:
 
 setup(
     name='selective_search',
-    version='1.1.0',
+    version='1.2.0',
+    python_requires='>=3.8',
+    project_urls={
+        'Documentation': 'https://chenjiexu.github.io/selective_search/',
+        'Issues': 'https://github.com/ChenjieXu/selective_search/issues',
+        'Releases': 'https://github.com/ChenjieXu/selective_search/releases',
+    },
     url='https://github.com/ChenjieXu/selective_search',
     description='Selective Search in Python',
     long_description=readme,
@@ -23,7 +29,6 @@ setup(
         'Intended Audience :: Developers',
         'Intended Audience :: Education',
         'Intended Audience :: Science/Research',
-        'License :: OSI Approved :: MIT License',
         'Operating System :: Microsoft :: Windows',
         'Operating System :: POSIX :: Linux',
         'Programming Language :: Python :: 3',

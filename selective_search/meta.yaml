@@ -1,5 +1,5 @@
 {% set name = "selective_search" %}
-{% set version = "1.1.0" %}
+{% set version = "1.2.0" %}
 
 
 package:
@@ -7,21 +7,28 @@ package:
   version: {{ version }}
 
 source:
-  git_url: https://github.com/ChenjieXu/selective_search
-  git_rev: v{{ version }}
+  path: ..
 
 build:
   number: 0
-  script: {{ PYTHON }} -m pip install . -vv
+  noarch: python
+  # The sdist carries the original recipe. Conda's rendered copy includes
+  # absolute source paths, and installing "." leaks the build path to pip freeze.
+  include_recipe: false
+  script:
+    - "{{ PYTHON }} -I -m pip wheel . --no-index --no-deps --no-build-isolation --wheel-dir wheels"
+    - "{{ PYTHON }} -I -m pip install --no-index --no-deps --find-links wheels {{ name }}=={{ version }}"
 
 requirements:
   host:
     - pip
-    - python >=3.6
+    - setuptools
+    - wheel
+    - python >=3.8
   run:
     - joblib
     - numpy
-    - python >=3.6
+    - python >=3.8
     - scikit-image
     - scipy
 
@@ -30,11 +37,15 @@ test:
     - selective_search
   commands:
     - pip check
+    - python -I -c "import os; from importlib.metadata import version; assert version('selective-search') == os.environ['PKG_VERSION']"
+    - python -I -c "from importlib.metadata import distribution; assert distribution('selective-search').read_text('direct_url.json') is None"
+    - python -I -c "import numpy as np, selective_search as ss; assert ss.selective_search(np.zeros((24, 24, 3), dtype=np.uint8)) == [(0, 0, 24, 24)]"
   requires:
     - pip
 
 about:
   home: https://github.com/ChenjieXu/selective_search
+  dev_url: https://github.com/ChenjieXu/selective_search
   summary: Selective Search in Python
   license: MIT
   license_file: LICENSE

@@ -26,7 +26,19 @@ The code expects an array of shape `(height, width, 3)`. Convert grayscale or tr
 | `fast` | HSV, Lab | 50, 100 | CTSF, TSF | 8 |
 | `quality` | HSV, Lab, I, rgI, H | 50, 100, 150, 300 | CTSF, TSF, F, S | 80 |
 
-Start with `single` and inspect coverage. Try `fast` if important objects are missing. Measure memory and runtime on a small batch before switching to `quality`. These counts describe combinations of parameters. They do not predict the number of boxes. The implementation uses Joblib with `n_jobs=-1`, so avoid launching many independent copies on one machine.
+Start with `single` and inspect coverage. Try `fast` if important objects are missing. Measure memory and runtime on a small batch before switching to `quality`. These counts describe combinations of parameters. They do not predict the number of boxes. Version 1.2.0 computes initial segments and region features once for each colour and scale pair. The 8 fast combinations use 4 segmentations, and the 80 quality combinations use 20. Each combination keeps its own hierarchy. Regions still use their own histogram ranges.
+
+## Control memory on large images
+
+Use `selective_search(image, mode="fast", n_jobs=1)` to process one scale at a time. Increase to `n_jobs=2` if two simultaneous segmentations fit. The default `-1` uses Joblib's available workers, capped at the number of independent groups. Single mode always runs directly. Limiting workers does not shrink the working memory of an individual segmentation. If the image itself is too large, resize before searching and scale the coordinates back to the original dimensions. Resizing can change the regions.
+
+## Inspect a merge
+
+[Step through a two-shape example](https://chenjiexu.github.io/selective_search/merges.html). The dark lines show the current pixel boundaries. The green rectangle encloses the latest merge. The score combines four similarity terms and is not a class probability. To generate the same standalone file from a checkout after installation, run `python examples/merges.py` and open `merges.html`.
+
+## Compare versions
+
+Compared with 1.1.0, version 1.2.0 uses image area in pixels for size and fill. In `rgI`, each pixel contributes its red and green shares of total intensity (both zero for black) and the grayscale value of the original RGB pixel. Expect some changes to proposals and ordering.
 
 Each letter selects a contribution to the merge score. **C** compares colour histograms, **T** compares texture, **S** favours smaller regions and **F** considers how tightly two regions fit in a bounding box. A custom strategy is the Cartesian product of three lists.
 

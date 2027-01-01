@@ -1,6 +1,8 @@
+from heapq import heapify, heappop, heappush
+from itertools import count
+
 import numpy as np
 from scipy.ndimage import find_objects
-from skimage.segmentation import find_boundaries
 
 from . import measure
 
@@ -9,21 +11,36 @@ class HierarchicalGrouping(object):
     def __init__(self, img, img_seg, sim_strategy):
         self.img = img
         self.sim_strategy = sim_strategy
-        self.img_seg = img_seg.copy()
-        self.labels = np.unique(self.img_seg).tolist()
+        self.labels = np.unique(img_seg).tolist()
+        # A merged ID can exceed the input dtype even for a tiny image.
+        dtype = img_seg.dtype
+        if self.labels and dtype.kind in 'iub':
+            last_id = self.labels[-1] + len(self.labels) - 1
+            if dtype.kind == 'b' or last_id > np.iinfo(dtype).max:
+                dtype = np.int64 if last_id <= np.iinfo(np.int64).max else object
+        self.img_seg = img_seg.astype(dtype, copy=True)
 
     def build_regions(self):
         self.regions = {}
         lbp_img = measure.generate_lbp_image(self.img)
-        for label in self.labels:
-            mask = self.img_seg == label
+        # find_objects treats zero as background. Compact sparse IDs first
+        # so a large label cannot allocate an equally large table of slices.
+        if not self.labels:
+            return
+        if (self.img_seg.dtype.kind in 'iu' and self.labels[0] == 0
+                and self.labels[-1] == len(self.labels) - 1):
+            indexed = self.img_seg + 1
+        else:
+            indexed = np.searchsorted(self.labels, self.img_seg) + 1
+        slices = find_objects(indexed, max_label=len(self.labels))
+        del indexed
+        for label, bounds in zip(self.labels, slices):
+            rows, cols = bounds
+            box = (cols.start, rows.start, cols.stop, rows.stop)
+            mask = self.img_seg[bounds] == label
             size = mask.sum()
-            region_slice = find_objects(mask, max_label=1)[0]
-            box = tuple([region_slice[i].start for i in (1, 0)] +
-                        [region_slice[i].stop for i in (1, 0)])
-
-            color_hist = measure.calculate_color_hist(mask, self.img)
-            texture_hist = measure.calculate_texture_hist(mask, lbp_img)
+            color_hist = measure.calculate_color_hist(mask, self.img[bounds])
+            texture_hist = measure.calculate_texture_hist(mask, lbp_img[bounds])
 
             self.regions[label] = {
                 'size': size,
@@ -32,42 +49,52 @@ class HierarchicalGrouping(object):
                 'texture_hist': texture_hist
             }
 
-    def build_region_pairs(self):
+    def adjacent_pairs(self):
+        # Only horizontal and vertical edges count. Keep the same insertion
+        # order as a per-label boundary scan, including equal-score pairs.
+        labels = self.img_seg
+        pairs = set()
+        for left, right in ((labels[:, :-1], labels[:, 1:]),
+                            (labels[:-1], labels[1:])):
+            different = left != right
+            for i, j in zip(left[different].tolist(), right[different].tolist()):
+                pairs.add((i, j) if i < j else (j, i))
+        return sorted(pairs)
+
+    def build_region_pairs(self, pairs=None):
         self.s = {}
-        for i in self.labels:
-            neighbors = self._find_neighbors(i)
-            for j in neighbors:
-                if i < j:
-                    self.s[(i, j)] = measure.calculate_sim(self.regions[i],
-                                                           self.regions[j],
-                                                           self.img.size,
-                                                           self.sim_strategy)
+        self._queue = []
+        self._sequence = count()
+        self._neighbors = {i: set() for i in self.labels}
+        for i, j in self.adjacent_pairs() if pairs is None else pairs:
+            self._add_pair(i, j)
 
-    def _find_neighbors(self, label):
-        """
-            Parameters
-        ----------
-            label : int
-                label of the region
-        Returns
-        -------
-            neighbors : list
-                list of labels of neighbors
-        """
-
-        boundary = find_boundaries(self.img_seg == label,
-                                   mode='outer')
-        neighbors = np.unique(self.img_seg[boundary]).tolist()
-
-        return neighbors
+    def _add_pair(self, i, j):
+        pair = (i, j)
+        score = measure.calculate_sim(self.regions[i], self.regions[j],
+                                      self.img_seg.size, self.sim_strategy)
+        self.s[pair] = score
+        self._neighbors[i].add(j)
+        self._neighbors[j].add(i)
+        # Equal scores pick the last inserted pair, as in the stable sort.
+        heappush(self._queue, (-score, -next(self._sequence), pair))
 
     def get_highest_similarity(self):
-        return sorted(self.s.items(), key=lambda i: i[1])[-1][0]
+        if not self.s:
+            raise ValueError("No remaining pairs")
+        # IDs never repeat. Discard obsolete edges lazily, bounding the heap
+        # even when many low-scoring edges are replaced by a single merge.
+        if len(self._queue) > 2 * len(self.s):
+            self._queue = [entry for entry in self._queue if entry[2] in self.s]
+            heapify(self._queue)
+        while self._queue[0][2] not in self.s:
+            heappop(self._queue)
+        return self._queue[0][2]
 
-    def merge_region(self, i, j):
+    def merge_region(self, i, j, *, update_mask=True):
 
         # generate a unique label and put in the label list
-        new_label = max(self.labels) + 1
+        new_label = self.labels[-1] + 1
         self.labels.append(new_label)
 
         # merge blobs and update blob set
@@ -91,35 +118,26 @@ class HierarchicalGrouping(object):
 
         self.regions[new_label] = value
 
-        # update segmentation mask
-        self.img_seg[self.img_seg == i] = new_label
-        self.img_seg[self.img_seg == j] = new_label
+        if update_mask:
+            for label, region in ((i, ri), (j, rj)):
+                x, y, right, bottom = region['box']
+                crop = self.img_seg[y:bottom, x:right]
+                crop[crop == label] = new_label
 
     def remove_similarities(self, i, j):
-
-        # mark keys for region pairs to be removed
-        key_to_delete = []
-        for key in self.s.keys():
-            if (i in key) or (j in key):
-                key_to_delete.append(key)
-
-        for key in key_to_delete:
-            del self.s[key]
-
-        # remove old labels in label list
-        self.labels.remove(i)
-        self.labels.remove(j)
+        self._merged_neighbors = self._neighbors[i] | self._neighbors[j]
+        self._merged_neighbors.difference_update((i, j))
+        for old in (i, j):
+            for other in self._neighbors.pop(old):
+                self._neighbors[other].remove(old)
+                del self.s[min(old, other), max(old, other)]
+            self.labels.remove(old)
 
     def calculate_similarity_for_new_region(self):
-        i = max(self.labels)
-        neighbors = self._find_neighbors(i)
-
-        for j in neighbors:
-            # i is larger than j, so use (j,i) instead
-            self.s[(j, i)] = measure.calculate_sim(self.regions[i],
-                                                   self.regions[j],
-                                                   self.img.size,
-                                                   self.sim_strategy)
+        i = self.labels[-1]
+        self._neighbors[i] = set()
+        for j in sorted(self._merged_neighbors):
+            self._add_pair(j, i)
 
     def is_empty(self):
-        return True if not self.s.keys() else False
+        return not self.s
