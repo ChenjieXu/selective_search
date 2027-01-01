@@ -31,7 +31,7 @@ def _calculate_fill_sim(ri, rj, imsize):
         Fill similarity measures how well ri and rj fit into each other.
         BBij is the bounding box around ri and rj.
 
-        fill(ri, rj) = 1 − [size(BBij) − size(ri) − size(ri)] / size(image)
+        fill(ri, rj) = 1 − [size(BBij) − size(ri) − size(rj)] / size(image)
     """
 
     bbsize = (max(ri['box'][2], rj['box'][2]) - min(ri['box'][0], rj['box'][0])) * (

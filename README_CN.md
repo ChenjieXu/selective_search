@@ -9,10 +9,11 @@
 [![Tests](https://github.com/ChenjieXu/selective_search/actions/workflows/tests.yml/badge.svg)](https://github.com/ChenjieXu/selective_search/actions/workflows/tests.yml)
 [![Codacy grade](https://img.shields.io/codacy/grade/8d5b9ce875004d458bdf570f4d719472)](https://www.codacy.com/manual/ChenjieXu/selective_search)
 
-这是选择性搜索用Python的完整实现。 我仔细阅读了相关论文[[1]](#Uijlings)[[2]](#Felzenszwalb)[[3]](#koen)和作者MATLAB实现，相较于其他实现，本方法原汁原味的展示了原论文的思想。
-而且本方法逻辑清晰，注释丰富，非常适合作为教学目的，让刚刚进入视觉领域的人了解选择性搜索的基本原理并锻炼代码阅读能力。
+从一张 RGB 图片中生成候选框，无需训练模型。算法先将图像分成小区域，再依据颜色、纹理、大小和空间填充程度合并相邻区域。每个候选框都可以直接用于 NumPy 裁剪。算法不预测类别或置信度。相关方法见[选择性搜索论文](#Uijlings)和[图像分割论文](#Felzenszwalb)。
 
 ## 安装
+
+在本地源码根目录执行 `python -m pip install .` 可使用最新修复。当前源码按像素数计算区域大小和填充相似度，逐像素归一化 `rgI` 的色度，并保留原始亮度。纯黑像素的色度为零。与下方固定版本相比，候选框和排序可能变化。复现实验时请记录提交和依赖版本。
 
 在新的 Python 3.12 环境中安装以下已验证的源码版本。它包含分区像素计数修复，可避免 PyPI 1.1.0 在新版 NumPy 与 SciPy 环境中出现的 `numpy.bool` 类型错误。
 

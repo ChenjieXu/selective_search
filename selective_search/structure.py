@@ -1,6 +1,5 @@
 import numpy as np
 from scipy.ndimage import find_objects
-from skimage.segmentation import find_boundaries
 
 from . import measure
 
@@ -34,35 +33,22 @@ class HierarchicalGrouping(object):
 
     def build_region_pairs(self):
         self.s = {}
-        for i in self.labels:
-            neighbors = self._find_neighbors(i)
-            for j in neighbors:
-                if i < j:
-                    self.s[(i, j)] = measure.calculate_sim(self.regions[i],
-                                                           self.regions[j],
-                                                           self.img.size,
-                                                           self.sim_strategy)
-
-    def _find_neighbors(self, label):
-        """
-            Parameters
-        ----------
-            label : int
-                label of the region
-        Returns
-        -------
-            neighbors : list
-                list of labels of neighbors
-        """
-
-        boundary = find_boundaries(self.img_seg == label,
-                                   mode='outer')
-        neighbors = np.unique(self.img_seg[boundary]).tolist()
-
-        return neighbors
+        # Only horizontal and vertical edges count. Keep the same insertion
+        # order as a per-label boundary scan, including equal-score pairs.
+        labels = self.img_seg
+        pairs = set()
+        for left, right in ((labels[:, :-1], labels[:, 1:]),
+                            (labels[:-1], labels[1:])):
+            different = left != right
+            for i, j in zip(left[different].tolist(), right[different].tolist()):
+                pairs.add((i, j) if i < j else (j, i))
+        for i, j in sorted(pairs):
+            self.s[i, j] = measure.calculate_sim(
+                self.regions[i], self.regions[j], labels.size, self.sim_strategy)
 
     def get_highest_similarity(self):
-        return sorted(self.s.items(), key=lambda i: i[1])[-1][0]
+        # The former stable sort picked the last pair on ties.
+        return max(reversed(self.s), key=self.s.__getitem__)
 
     def merge_region(self, i, j):
 
@@ -97,14 +83,14 @@ class HierarchicalGrouping(object):
 
     def remove_similarities(self, i, j):
 
-        # mark keys for region pairs to be removed
-        key_to_delete = []
-        for key in self.s.keys():
-            if (i in key) or (j in key):
-                key_to_delete.append(key)
-
-        for key in key_to_delete:
-            del self.s[key]
+        # Merging cannot introduce a boundary with any other region.
+        # Collect both neighborhoods as we discard the incident edges.
+        self._merged_neighbors = set()
+        for pair in list(self.s):
+            if i in pair or j in pair:
+                self._merged_neighbors.update(pair)
+                del self.s[pair]
+        self._merged_neighbors.difference_update((i, j))
 
         # remove old labels in label list
         self.labels.remove(i)
@@ -112,14 +98,12 @@ class HierarchicalGrouping(object):
 
     def calculate_similarity_for_new_region(self):
         i = max(self.labels)
-        neighbors = self._find_neighbors(i)
-
-        for j in neighbors:
+        for j in sorted(self._merged_neighbors):
             # i is larger than j, so use (j,i) instead
             self.s[(j, i)] = measure.calculate_sim(self.regions[i],
                                                    self.regions[j],
-                                                   self.img.size,
+                                                   self.img_seg.size,
                                                    self.sim_strategy)
 
     def is_empty(self):
-        return True if not self.s.keys() else False
+        return not self.s

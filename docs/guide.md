@@ -26,7 +26,9 @@ The code expects an array of shape `(height, width, 3)`. Convert grayscale or tr
 | `fast` | HSV, Lab | 50, 100 | CTSF, TSF | 8 |
 | `quality` | HSV, Lab, I, rgI, H | 50, 100, 150, 300 | CTSF, TSF, F, S | 80 |
 
-Start with `single` and inspect coverage. Try `fast` if important objects are missing. Measure memory and runtime on a small batch before switching to `quality`. These counts describe combinations of parameters. They do not predict the number of boxes. The implementation uses Joblib with `n_jobs=-1`, so avoid launching many independent copies on one machine.
+Start with `single` and inspect coverage. Try `fast` if important objects are missing. Measure memory and runtime on a small batch before switching to `quality`. These counts describe combinations of parameters. They do not predict the number of boxes. The current source runs one strategy directly. Multiple strategies use Joblib with `n_jobs=-1`, so avoid launching many independent copies on one machine.
+
+Compared with the pinned example revision, the current source uses image area in pixels for size and fill. In `rgI`, each pixel contributes its red and green shares of total intensity (both zero for black) and the grayscale value of the original RGB pixel. Expect some changes to proposals and ordering.
 
 Each letter selects a contribution to the merge score. **C** compares colour histograms, **T** compares texture, **S** favours smaller regions and **F** considers how tightly two regions fit in a bounding box. A custom strategy is the Cartesian product of three lists.
 

@@ -67,17 +67,21 @@ def selective_search(img, mode='single', random_sort=False):
         Selective Search in Python
     """
 
-    # load selective search strategy
-    strategy = load_strategy(mode)
+    strategies = list(load_strategy(mode))
+    if len(strategies) == 1:
+        vault = [selective_search_one(img, *strategies[0])]
+    else:
+        vault = Parallel(n_jobs=-1)(
+            delayed(selective_search_one)(img, *strategy) for strategy in strategies
+        )
 
-    # Excecute selective search in parallel
-    vault = Parallel(n_jobs=-1)(delayed(selective_search_one)(img, color, k, sim) for (color, k, sim) in strategy)
-
-    boxes = [x for x, _ in vault]
-    priorities = [y for _, y in vault]
-
-    boxes = [item for sublist in boxes for item in sublist]
-    priorities = [item for sublist in priorities for item in sublist]
+    boxes, priorities = [], []
+    for result in vault:
+        if result is None:
+            raise RuntimeError("Selective search strategy returned no result")
+        boxes.extend(result[0])
+        if random_sort:
+            priorities.extend(result[1])
 
     if random_sort:
         # Do pseudo random sorting as in paper

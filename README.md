@@ -9,13 +9,11 @@ English | [简体中文](README_CN.md) · [Documentation](https://chenjiexu.gith
 [![Tests](https://github.com/ChenjieXu/selective_search/actions/workflows/tests.yml/badge.svg)](https://github.com/ChenjieXu/selective_search/actions/workflows/tests.yml)
 [![Codacy grade](https://img.shields.io/codacy/grade/8d5b9ce875004d458bdf570f4d719472)](https://www.codacy.com/manual/ChenjieXu/selective_search)
 
-This is a complete implementation of selective search in Python. I thoroughly read the related
-papers [[1]](#Uijlings)[[2]](#Felzenszwalb)[[3]](#koen) and the author’s MATLAB implementation. Compared with other
-implementations, my method is authentically shows the idea of the original paper. Moreover, this method has clear logic
-and rich annotations, which is very suitable for teaching purposes, allowing people who have just entered the CV field
-to understand the basic principles of selective search and exercise code reading ability.
+Generate candidate boxes from an RGB image without training a model. The algorithm starts with small [image segments](#Felzenszwalb) and [merges neighbouring regions](#Uijlings) by colour, texture, size and fill. Each box defines a crop. Classification and confidence scoring are separate steps.
 
 ## Installation
+
+Run `python -m pip install .` from the checkout for the latest fixes. This source revision scores size and fill by pixel count and normalizes `rgI` chromaticity per pixel while preserving original intensity. Black pixels have zero chromaticity. Boxes and ranking can differ from the pinned revision below. Record the commit and dependency versions when comparing results.
 
 Use a fresh Python 3.12 environment. This tested revision includes the region size fix for the `numpy.bool` error seen with PyPI 1.1.0 on recent NumPy and SciPy.
 

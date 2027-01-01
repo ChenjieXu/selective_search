@@ -35,20 +35,20 @@ def switch_color_space(img, target):
     elif target == 'I':
         return rgb2gray(img)
 
-    elif target == 'rgb':
-        img = img / np.sum(img, axis=0)
-        return img
-
-    elif target == 'rgI':
-        img = img / np.sum(img, axis=0)
-        img[:, :, 2] = rgb2gray(img)
-        return img
+    elif target in ('rgb', 'rgI'):
+        # Chromaticity is local to a pixel. Black has no chroma.
+        total = img.sum(axis=-1, keepdims=True, dtype=float)
+        normalized = np.divide(img, total, out=np.zeros_like(img, dtype=float),
+                               where=total != 0)
+        if target == 'rgI':
+            normalized[..., 2] = rgb2gray(img)
+        return normalized
 
     elif target == 'H':
         return rgb2hsv(img)[:, :, 0]
 
     else:
-        raise "{} is not suported.".format(target)
+        raise ValueError("Unsupported color space: {}".format(target))
 
 
 def load_strategy(mode):

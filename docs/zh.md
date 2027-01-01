@@ -43,6 +43,8 @@ assert crop.shape[:2] == (y2 - y1, x2 - x1)
 2. 用 `single` 跑一张小图。如果希望覆盖更多区域，再试 `fast` 或 `quality`。三种模式分别执行 1、8、80 组策略，耗时和内存占用可能明显增加。
 3. `min_size` 同时约束宽和高，`max_ratio` 限制长边与短边的比值，`topN` 保留通过筛选的前 N 个框。在取第一个框之前，先检查列表是否为空。
 
+与上方固定版本相比，当前源码在单组策略下直接执行，多组策略仍通过 Joblib 并行运行。区域大小与填充得分按像素数计算。`rgI` 逐像素计算红、绿分量占比，纯黑像素的占比均为零，亮度取原图灰度值。候选框和排序可能变化。
+
 如果遇到浮点纹理警告，可先检查图像通道与结果，再比对 scikit-image 版本。[参数和排错](guide.md)中还列出了自定义策略和从源码运行测试的方法。
 
 [原始示例](https://github.com/ChenjieXu/selective_search/tree/master/examples) · [问题反馈](https://github.com/ChenjieXu/selective_search/issues)
