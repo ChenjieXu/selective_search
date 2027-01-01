@@ -13,4 +13,4 @@ python -I -m unittest discover -s tests -v
 
 The isolated checks import the installed package. Reinstall after editing or omit `-I` on the unittest command to test the working tree. Add a regression for each bug. For performance changes compare the complete ordered proposal list with `random_sort=False`, record image sizes, and measure warm and cold runs separately.
 
-For manual edits, install `docs/requirements.txt` in a separate environment and run `mkdocs build --strict`. Check the [release notes and packaging steps](RELEASING.md) before changing versions or publishing.
+For manual edits, install `docs/requirements.txt` in a separate environment and run `mkdocs build --strict`. Run `python examples/merges.py` and move `merges.html` into the generated `site/` to preview the interactive example. Check the [release notes and packaging steps](RELEASING.md) before changing versions or publishing.

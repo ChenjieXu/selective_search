@@ -11,13 +11,13 @@ A proposal describes a **region**. A large box can cover the entire image, and s
 
 ## Install
 
-Use a clean Python 3.12 environment. This example uses the [tested repository revision](https://github.com/ChenjieXu/selective_search/commit/2379e789b34e3b01e0dbe0d65020ef5c7a44c008). Its region grouping code includes a compatibility fix for recent NumPy and SciPy versions.
+Use a clean Python 3.12 environment. If 1.2.0 is available in the [PyPI release history](https://pypi.org/project/selective-search/#history), install it with the command below. Otherwise use `python -m pip install .` from the 1.2.0 [source checkout](guide.md#work-from-source).
 
 ```sh
-python -m pip install "https://github.com/ChenjieXu/selective_search/archive/2379e789b34e3b01e0dbe0d65020ef5c7a44c008.zip"
+python -m pip install "selective-search==1.2.0"
 ```
 
-If [PyPI 1.1.0](https://pypi.org/project/selective-search/1.1.0/) raises `TypeError: 'numpy.bool' object cannot be interpreted as an integer`, use the installation above in a new environment. Both builds report 1.1.0. The [source checkout](guide.md#work-from-source) also includes regression tests.
+Upgrading from 1.1.0 resolves the `numpy.bool` region-size failure seen on recent NumPy and SciPy. Review [changes to the scores and ordering](guide.md#compare-versions) when reproducing old runs.
 
 ## Try two shapes
 
@@ -44,4 +44,4 @@ On the repository version, the first three filtered proposals in the test run we
 
 **Check your crop.** The second tuple covers 46 × 54 pixels. Read a box as `(left, top, right, bottom)`, with the right and bottom edges excluded. NumPy takes rows before columns, so crop with `image[31:85, 81:127]`. For arbitrary images, check that `proposals` is nonempty before selecting a box.
 
-[Choose a mode and filter boxes](guide.md) · [Open the notebook](https://github.com/ChenjieXu/selective_search/blob/master/examples/basic_example.ipynb) · [Report an issue](https://github.com/ChenjieXu/selective_search/issues)
+[Watch the regions merge](https://chenjiexu.github.io/selective_search/merges.html) · [Choose a mode and filter boxes](guide.md) · [Open the notebook](https://github.com/ChenjieXu/selective_search/blob/master/examples/basic_example.ipynb) · [Report an issue](https://github.com/ChenjieXu/selective_search/issues)
