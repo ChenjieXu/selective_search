@@ -14,13 +14,36 @@
 
 ## 安装 1.2.0
 
-建议使用独立的 Python 3.12 环境。使用 1.2.0 源码时，在仓库根目录执行 `python -m pip install .`。若想直接安装发布包，请先在 [PyPI](https://pypi.org/project/selective-search/#history) 或[维护者的 Conda 频道](https://anaconda.org/ChenjieXu/selective_search/files) 确认相应版本已上架。下列命令任选其一。
+从 GitHub 安装 1.2.0，以下两种方式任选一种。
+
+**pip** 在独立的 Python 3.12 环境中运行以下命令。pip 会自动校验 wheel 的 SHA-256。
 
 ```sh
-python -m pip install "selective-search==1.2.0"
-# 使用 Conda 时可改用下面这条命令
-conda create -n proposals -c ChenjieXu -c conda-forge python=3.12 selective_search=1.2.0
+python -m pip install "https://github.com/ChenjieXu/selective_search/releases/download/v1.2.0/selective_search-1.2.0-py3-none-any.whl#sha256=28282315f981996e6027c6b670548f5913ce39ebe11a1e6120f0262dbf0b8571"
 ```
+
+**Conda** 下载 [selective_search-1.2.0-py_0.conda](https://github.com/ChenjieXu/selective_search/releases/download/v1.2.0/selective_search-1.2.0-py_0.conda)，在下载目录运行以下命令。本地包需要先装好依赖。
+
+```sh
+conda create -n proposals -c conda-forge python=3.12 pip joblib numpy scikit-image scipy
+conda activate proposals
+python -m pip hash selective_search-1.2.0-py_0.conda
+```
+
+仅当输出的 SHA-256 为 `212025ef7fe6f0d03f9062d0c5fcb8cc4451fa18b7e1c71466cb9a2625f344ec` 时才继续。
+
+```sh
+conda install --offline ./selective_search-1.2.0-py_0.conda
+```
+
+**验证安装** 两种方式都应通过依赖检查并输出 `1.2.0`。
+
+```sh
+python -m pip check
+python -I -c "from importlib.metadata import version; import selective_search; print(version('selective-search'))"
+```
+
+从源码安装时，在 1.2.0 仓库根目录运行 `python -m pip install .`。
 
 ### 从 1.1.0 升级
 

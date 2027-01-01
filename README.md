@@ -14,13 +14,36 @@ Generate candidate boxes from an RGB image without training a model. The algorit
 
 ## Install 1.2.0
 
-Use a clean Python 3.12 environment. From the 1.2.0 checkout, run `python -m pip install .`. For a published package, check [PyPI](https://pypi.org/project/selective-search/#history) or [the maintainer's Conda channel](https://anaconda.org/ChenjieXu/selective_search/files) for 1.2.0 first. Choose one command for your environment.
+Install 1.2.0 from GitHub using either method below.
+
+**pip** · Run this in a clean Python 3.12 environment. pip verifies the wheel’s SHA-256.
 
 ```sh
-python -m pip install "selective-search==1.2.0"
-# Alternative for Conda
-conda create -n proposals -c ChenjieXu -c conda-forge python=3.12 selective_search=1.2.0
+python -m pip install "https://github.com/ChenjieXu/selective_search/releases/download/v1.2.0/selective_search-1.2.0-py3-none-any.whl#sha256=28282315f981996e6027c6b670548f5913ce39ebe11a1e6120f0262dbf0b8571"
 ```
+
+**Conda** · Download [selective_search-1.2.0-py_0.conda](https://github.com/ChenjieXu/selective_search/releases/download/v1.2.0/selective_search-1.2.0-py_0.conda). In the download directory, prepare the dependencies for the local package.
+
+```sh
+conda create -n proposals -c conda-forge python=3.12 pip joblib numpy scikit-image scipy
+conda activate proposals
+python -m pip hash selective_search-1.2.0-py_0.conda
+```
+
+Continue only if the SHA-256 is `212025ef7fe6f0d03f9062d0c5fcb8cc4451fa18b7e1c71466cb9a2625f344ec`.
+
+```sh
+conda install --offline ./selective_search-1.2.0-py_0.conda
+```
+
+**Verify** · Both methods should report no broken requirements and print `1.2.0`.
+
+```sh
+python -m pip check
+python -I -c "from importlib.metadata import version; import selective_search; print(version('selective-search'))"
+```
+
+To install from source, run `python -m pip install .` in the 1.2.0 checkout.
 
 ### Upgrading from 1.1.0
 
