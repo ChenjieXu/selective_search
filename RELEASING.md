@@ -83,4 +83,19 @@ files or forces replacement.
 
 ### Verify and recover
 
-Check [PyPI](https://pypi.org/project/selective-search/), [Anaconda](https://anaconda.org/ChenjieXu/selective_search) and the release, then install each published build in a clean environment and run the isolated checks above from the same checkout. If one upload fails, inspect both registries and rerun only the failed job if its files are absent. Never move a public tag or overwrite an artifact. For a defective release, document the affected versions, direct users to a known working revision, and prepare a new patch version.
+Check [PyPI](https://pypi.org/project/selective-search/), [Anaconda](https://anaconda.org/ChenjieXu/selective_search) and the release, then install each published build in a clean environment and run the isolated checks above from the same checkout.
+
+If an upload fails, check both registries by filename and SHA-256. Recover
+one registry at a time. Download the original assets from the public GitHub
+Release and verify them against its published digests. Rebuilding the same
+tag can change archive timestamps and hashes.
+
+- For PyPI, upload only the missing wheel or source archive (or both).
+- For Anaconda, upload only the missing noarch `.conda` file to the ChenjieXu channel.
+
+Use the failed job again only if all its files are absent and its retained
+artifacts match the release byte for byte. Otherwise upload the verified
+missing originals individually. Stop on any conflicting digest. Never force
+an overwrite, skip conflicts or move a public tag. Verify the published
+digests and repeat the clean installs. For a defective release, document
+the affected versions and prepare a patch release.

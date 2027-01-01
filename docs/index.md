@@ -11,11 +11,36 @@ A proposal describes a **region**. A large box can cover the entire image, and s
 
 ## Install
 
-Use a clean Python 3.12 environment. If 1.2.0 is available in the [PyPI release history](https://pypi.org/project/selective-search/#history), install it with the command below. Otherwise use `python -m pip install .` from the 1.2.0 [source checkout](guide.md#work-from-source).
+Install 1.2.0 from GitHub using either method below.
+
+**pip** · Run this in a clean Python 3.12 environment. pip verifies the wheel’s SHA-256.
 
 ```sh
-python -m pip install "selective-search==1.2.0"
+python -m pip install "https://github.com/ChenjieXu/selective_search/releases/download/v1.2.0/selective_search-1.2.0-py3-none-any.whl#sha256=28282315f981996e6027c6b670548f5913ce39ebe11a1e6120f0262dbf0b8571"
 ```
+
+**Conda** · Download [selective_search-1.2.0-py_0.conda](https://github.com/ChenjieXu/selective_search/releases/download/v1.2.0/selective_search-1.2.0-py_0.conda). In the download directory, prepare the dependencies for the local package.
+
+```sh
+conda create -n proposals -c conda-forge python=3.12 pip joblib numpy scikit-image scipy
+conda activate proposals
+python -m pip hash selective_search-1.2.0-py_0.conda
+```
+
+Continue only if the SHA-256 is `212025ef7fe6f0d03f9062d0c5fcb8cc4451fa18b7e1c71466cb9a2625f344ec`.
+
+```sh
+conda install --offline ./selective_search-1.2.0-py_0.conda
+```
+
+**Verify** · Both methods should report no broken requirements and print `1.2.0`.
+
+```sh
+python -m pip check
+python -I -c "from importlib.metadata import version; import selective_search; print(version('selective-search'))"
+```
+
+To build locally, follow the [source instructions](guide.md#work-from-source).
 
 Upgrading from 1.1.0 resolves the `numpy.bool` region-size failure seen on recent NumPy and SciPy. Review [changes to the scores and ordering](guide.md#compare-versions) when reproducing old runs.
 
