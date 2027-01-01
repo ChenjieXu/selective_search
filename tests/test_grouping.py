@@ -1,4 +1,3 @@
-import random
 import unittest
 from unittest.mock import patch
 
@@ -73,12 +72,14 @@ class GroupingTests(unittest.TestCase):
             runs = [core.selective_search_one(self.image, *s) for s in load_strategy(mode)]
             boxes = [b for batch, _ in runs for b in batch]
             priorities = [p for _, batch in runs for p in batch]
-            rng = random.Random(42)
-            weighted = [(p * rng.random(), b) for p, b in zip(priorities, boxes)]
+            # Repeated weights also exercise tied priorities across strategies.
+            weights = [(i % 7 + 1) / 8 for i in range(len(priorities))]
+            weighted = [(p * w, b) for p, w, b in zip(priorities, weights, boxes)]
             segment.reset_mock()
             self.assertEqual(selective_search(self.image, mode, n_jobs=1), list(dict.fromkeys(boxes)))
             self.assertEqual(segment.call_count, 4)
-            with patch.object(core, 'random', random.Random(42).random):
+            with patch.object(core, 'random', side_effect=weights) as draw:
                 actual = selective_search(self.image, mode, True, n_jobs=1)
+            self.assertEqual(draw.call_count, len(weights))
             self.assertEqual(actual, list(dict.fromkeys(b for _, b in sorted(weighted))))
             np.testing.assert_array_equal(self.labels, original)
