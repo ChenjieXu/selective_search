@@ -24,13 +24,13 @@ python -I -m unittest discover -s tests -v
 python -I examples/merges.py
 ```
 
-4. Activate an environment with Miniforge and conda-build. Stay at the checkout root. Create a temporary build directory outside the checkout and unpack the source distribution built in step 3.
+4. Activate an environment with Miniforge and conda-build. Use the `conda-build` executable in that environment. When the base installation cannot discover plugins in an activated environment, `conda build` can fail even after a successful installation. Stay at the checkout root. Create a temporary build directory outside the checkout and unpack the source distribution built in step 3.
 
 ```sh
 work=$(mktemp -d "${TMPDIR:-/tmp}/selective-search.XXXXXXXX")
 mkdir "$work/source"
 tar -xzf dist/*.tar.gz --strip-components=1 -C "$work/source"
-conda build "$work/source/selective_search" --package-format conda --no-anaconda-upload --output-folder "$work/packages"
+conda-build "$work/source/selective_search" --package-format conda --no-anaconda-upload --output-folder "$work/packages"
 ```
 
    Conda's package test compares the rendered package version with the installed Python distribution. The recipe installs its wheel by package name so that `pip freeze` records the version instead of a build directory. The source archive includes the recipe. The noarch package omits Conda's rendered copy, which contains local paths. To exercise the local channel and its dependencies before uploading, continue in the same POSIX shell.
@@ -46,5 +46,41 @@ conda run -p "$work/check" python -I -m unittest discover -s "$work/source/tests
 ## Publish and recover
 
 Tag the reviewed, green commit on master. Publishing a stable GitHub Release triggers a fresh wheel install and tests on all configured interpreters. Drafts and prereleases do not publish packages. The tag must equal `v` followed by the stable package version. Conda builds from the Python 3.12 job's tested source archive. Both upload jobs wait for the Conda build and tests. Each job downloads the exact artifacts it publishes.
+
+### Continue a release created by automation
+
+Releases created with the repository's `GITHUB_TOKEN` generally do not trigger
+another workflow on `release.published`. GitHub allows an explicit
+[`repository_dispatch` event](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow).
+Use this only after confirming that the stable GitHub Release is public and
+no publishing run or upload already exists. The **Run workflow** button
+remains a rehearsal and cannot publish.
+
+The repository owner or a trusted workflow running as `github-actions[bot]`
+can send the following JSON to
+`POST /repos/ChenjieXu/selective_search/dispatches`. Replace the placeholder
+with the full lowercase SHA of the reviewed merge on `master`. In a workflow,
+the sender needs repository contents write permission to dispatch the event.
+The receiving workflow has read-only repository permissions.
+
+```json
+{
+  "event_type": "publish-stable-distributions",
+  "client_payload": {
+    "release_tag": "v1.2.0",
+    "commit": "<40-character master merge SHA>"
+  }
+}
+```
+
+Keep `master` at this commit until authorization completes. The receiver
+checks the actor, default branch, event SHA, checkout, fetched master tip,
+peeled tag and public release state. Annotated and lightweight tags are
+supported. The run log records the verified tag, SHA and actor. The normal
+Python matrix and Conda checks run again before either upload. Both release
+routes share one concurrency group per tag. Neither upload skips existing
+files or forces replacement.
+
+### Verify and recover
 
 Check [PyPI](https://pypi.org/project/selective-search/), [Anaconda](https://anaconda.org/ChenjieXu/selective_search) and the release, then install each published build in a clean environment and run the isolated checks above from the same checkout. If one upload fails, inspect both registries and rerun only the failed job if its files are absent. Never move a public tag or overwrite an artifact. For a defective release, document the affected versions, direct users to a known working revision, and prepare a new patch version.

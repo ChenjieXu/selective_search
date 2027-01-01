@@ -9,20 +9,63 @@ on:
         required: false
   release:
     types: [published]
+  repository_dispatch:
+    types: [publish-stable-distributions]
 
 permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.event_name }}-${{ github.ref }}
+  group: release-${{ github.event.release.tag_name || github.event.client_payload.release_tag || inputs.release_tag || github.ref }}
   cancel-in-progress: false
 
 jobs:
+  authorize:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.repository == 'ChenjieXu/selective_search' &&
+       (github.event_name == 'repository_dispatch' ||
+        (github.event_name == 'release' && !github.event.release.draft && !github.event.release.prerelease)))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify stable release dispatch
+        if: github.event_name == 'repository_dispatch'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          RELEASE_TAG: ${{ github.event.client_payload.release_tag }}
+          EXPECTED_COMMIT: ${{ github.event.client_payload.commit }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = ChenjieXu/selective_search
+          for actor in "$GITHUB_ACTOR" "$GITHUB_TRIGGERING_ACTOR"; do
+            [[ "$actor" == ChenjieXu || "$actor" == 'github-actions[bot]' ]] || exit 1
+          done
+          test "$DEFAULT_BRANCH" = master
+          test "$GITHUB_REF" = refs/heads/master
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          [[ "$EXPECTED_COMMIT" =~ ^[0-9a-f]{40}$ ]] || exit 1
+          test "$GITHUB_SHA" = "$EXPECTED_COMMIT"
+          test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"
+          test "$(git rev-parse refs/remotes/origin/master)" = "$EXPECTED_COMMIT"
+          test "$(git rev-parse --verify "refs/tags/$RELEASE_TAG^{commit}")" = "$EXPECTED_COMMIT"
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" |
+            jq -e --arg tag "$RELEASE_TAG" '
+              .tag_name == $tag and .draft == false and .prerelease == false and
+              (.published_at | type == "string" and length > 0)'
+          printf 'Verified public release %s at %s for %s\n' "$RELEASE_TAG" "$EXPECTED_COMMIT" "$GITHUB_ACTOR"
+
   verify:
-    if: github.event_name == 'workflow_dispatch' || (github.repository == 'ChenjieXu/selective_search' && !github.event.release.prerelease)
+    needs: authorize
     uses: ./.github/workflows/tests.yml
     with:
-      release_tag: ${{ github.event.release.tag_name || inputs.release_tag || '' }}
+      release_tag: ${{ github.event.release.tag_name || github.event.client_payload.release_tag || inputs.release_tag || '' }}
 
   conda-build:
     needs: verify
@@ -48,7 +91,7 @@ jobs:
           conda install --yes conda-build=26.5.0
           mkdir source
           tar -xzf dist/*.tar.gz --strip-components=1 -C source
-          conda build source/selective_search --package-format conda --no-anaconda-upload --output-folder "$RUNNER_TEMP/packages"
+          conda-build source/selective_search --package-format conda --no-anaconda-upload --output-folder "$RUNNER_TEMP/packages"
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: conda-distribution
@@ -56,7 +99,7 @@ jobs:
           if-no-files-found: error
 
   pypi:
-    if: github.event_name == 'release'
+    if: github.event_name == 'release' || github.event_name == 'repository_dispatch'
     needs: conda-build
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -73,7 +116,7 @@ jobs:
           attestations: false
 
   conda:
-    if: github.event_name == 'release'
+    if: github.event_name == 'release' || github.event_name == 'repository_dispatch'
     needs: conda-build
     runs-on: ubuntu-latest
     timeout-minutes: 15
