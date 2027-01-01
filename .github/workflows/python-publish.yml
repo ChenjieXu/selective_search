@@ -1,31 +1,64 @@
-# This workflows will upload a Python Package using Twine when a release is created
-# For more information see: https://help.github.com/en/actions/language-and-framework-guides/using-python-with-github-actions#publishing-to-package-registries
-
-name: Upload Python Package
+name: Publish distributions
 
 on:
   release:
-    types: [created]
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event.release.tag_name }}
+  cancel-in-progress: false
 
 jobs:
-  deploy:
+  verify:
+    if: github.repository == 'ChenjieXu/selective_search' && !github.event.release.prerelease
+    uses: ./.github/workflows/tests.yml
 
+  pypi:
+    needs: verify
     runs-on: ubuntu-latest
-
+    timeout-minutes: 10
     steps:
-    - uses: actions/checkout@v2
-    - name: Set up Python
-      uses: actions/setup-python@v2
-      with:
-        python-version: '3.x'
-    - name: Install dependencies
-      run: |
-        python -m pip install --upgrade pip
-        pip install setuptools wheel twine
-    - name: Build and publish
-      env:
-        TWINE_USERNAME: ${{ secrets.PYPI_USERNAME }}
-        TWINE_PASSWORD: ${{ secrets.PYPI_PASSWORD }}
-      run: |
-        python setup.py sdist bdist_wheel
-        twine upload dist/*
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: python-distributions
+          path: dist
+      - name: Upload the tested distributions
+        uses: pypa/gh-action-pypi-publish@cef221092ed1bacb1cc03d23a2d87d1d172e277b # release/v1
+        with:
+          user: __token__
+          password: ${{ secrets.PYPI_PASSWORD }}
+          attestations: false
+
+  conda:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: conda-incubator/setup-miniconda@8ee1f361103df19b6f8c8655fd3967a8ecb162d5 # v4.0.1
+        with:
+          miniforge-version: 26.3.2-3
+          activate-environment: release
+          python-version: '3.13'
+          channels: conda-forge
+          channel-priority: strict
+          auto-activate-base: false
+      - name: Build and test without automatic upload
+        shell: bash -el {0}
+        run: |
+          set -eo pipefail
+          conda install --yes conda-build=26.5.0 anaconda-client
+          conda build selective_search --no-anaconda-upload --output-folder "$RUNNER_TEMP/packages"
+      - name: Upload the tested noarch build
+        shell: bash -el {0}
+        env:
+          ANACONDA_API_TOKEN: ${{ secrets.ANACONDA_TOKEN }}
+        run: |
+          set -eo pipefail
+          test -n "$ANACONDA_API_TOKEN"
+          anaconda upload --user ChenjieXu "$RUNNER_TEMP"/packages/noarch/selective_search-*.conda

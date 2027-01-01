@@ -1,5 +1,5 @@
 {% set name = "selective_search" %}
-{% set version = "1.1.0" %}
+{% set version = "1.1.1.dev0" %}
 
 
 package:
@@ -7,21 +7,23 @@ package:
   version: {{ version }}
 
 source:
-  git_url: https://github.com/ChenjieXu/selective_search
-  git_rev: v{{ version }}
+  path: ..
 
 build:
   number: 0
-  script: {{ PYTHON }} -m pip install . -vv
+  noarch: python
+  script: {{ PYTHON }} -m pip install . --no-deps --no-build-isolation -vv
 
 requirements:
   host:
     - pip
-    - python >=3.6
+    - setuptools
+    - wheel
+    - python >=3.8
   run:
     - joblib
     - numpy
-    - python >=3.6
+    - python >=3.8
     - scikit-image
     - scipy
 
@@ -30,6 +32,7 @@ test:
     - selective_search
   commands:
     - pip check
+    - python -I -c "import numpy as np, selective_search as ss; assert ss.selective_search(np.zeros((24, 24, 3), dtype=np.uint8)) == [(0, 0, 24, 24)]"
   requires:
     - pip
 
