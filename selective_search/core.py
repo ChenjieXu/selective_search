@@ -1,6 +1,9 @@
+from copy import copy
+from itertools import groupby
 from random import random
+from typing import Union
 
-from joblib import Parallel, delayed
+from joblib import Parallel, delayed, effective_n_jobs
 
 from .structure import HierarchicalGrouping
 from .util import load_strategy, oversegmentation, switch_color_space
@@ -28,60 +31,56 @@ def selective_search_one(img, color_space, k, sim_strategy):
             Small priority number indicates higher position in the hierarchy
     '''
 
-    # convert RGB image to target color space
-    img = switch_color_space(img, color_space)
-
-    # Generate starting locations
-    img_seg = oversegmentation(img, k)
-
-    # Initialze hierarchical grouping
-    S = HierarchicalGrouping(img, img_seg, sim_strategy)
-
-    S.build_regions()
-    S.build_region_pairs()
-
-    # Start hierarchical grouping
-    while not S.is_empty():
-        i, j = S.get_highest_similarity()
-
-        S.merge_region(i, j)
-
-        S.remove_similarities(i, j)
-
-        S.calculate_similarity_for_new_region()
-
-    # convert the order by hierarchical priority
-    boxes = [x['box'] for x in S.regions.values()][::-1]
-
-    # drop duplicates by maintaining order
-    boxes = list(dict.fromkeys(boxes))
-
-    # generate priority for boxes
-    priorities = list(range(1, len(boxes) + 1))
-
-    return boxes, priorities
+    return _search_scale(img, color_space, k, [sim_strategy])[0]
 
 
-def selective_search(img, mode='single', random_sort=False):
-    """
-        Selective Search in Python
-    """
+def _search_scale(img, color_space, k, strategies):
+    image = switch_color_space(img, color_space)
+    labels = oversegmentation(image, k)
+    initial = HierarchicalGrouping(image, labels, strategies[0])
+    initial.build_regions()
+    pairs = initial.adjacent_pairs()
+    results = []
+    for strategy in strategies:
+        # Each hierarchy adds regions without mutating its parents. Keep
+        # the initial features and label image shared, but isolate merges.
+        grouping = copy(initial)
+        grouping.labels = initial.labels.copy()
+        grouping.regions = initial.regions.copy()
+        grouping.sim_strategy = strategy
+        grouping.build_region_pairs(pairs)
+        while not grouping.is_empty():
+            i, j = grouping.get_highest_similarity()
+            grouping.merge_region(i, j, update_mask=False)
+            grouping.remove_similarities(i, j)
+            grouping.calculate_similarity_for_new_region()
+        boxes = list(dict.fromkeys(r['box'] for r in reversed(grouping.regions.values())))
+        results.append((boxes, list(range(1, len(boxes) + 1))))
+    return results
 
-    strategies = list(load_strategy(mode))
-    if len(strategies) == 1:
-        vault = [selective_search_one(img, *strategies[0])]
+
+def selective_search(img, mode: Union[str, dict] = 'single', random_sort=False, *, n_jobs=-1):
+    """Generate ordered proposals. Set n_jobs=1 to run multi-scale searches serially."""
+    # Group adjacent strategies only, preserving custom order and repeats.
+    batches = [(color, k, [s for _, _, s in group])
+               for (color, k), group in groupby(load_strategy(mode), key=lambda t: t[:2])]
+    # Do not start more worker processes than independent segmentations.
+    workers = min(len(batches), effective_n_jobs(n_jobs))
+    if workers <= 1:
+        vault = [_search_scale(img, *batch) for batch in batches]
     else:
-        vault = Parallel(n_jobs=-1)(
-            delayed(selective_search_one)(img, *strategy) for strategy in strategies
+        vault = Parallel(n_jobs=workers)(
+            delayed(_search_scale)(img, *batch) for batch in batches
         )
 
     boxes, priorities = [], []
-    for result in vault:
-        if result is None:
+    for batch_results in vault:
+        if batch_results is None:
             raise RuntimeError("Selective search strategy returned no result")
-        boxes.extend(result[0])
-        if random_sort:
-            priorities.extend(result[1])
+        for proposals, ranks in batch_results:
+            boxes.extend(proposals)
+            if random_sort:
+                priorities.extend(ranks)
 
     if random_sort:
         # Do pseudo random sorting as in paper

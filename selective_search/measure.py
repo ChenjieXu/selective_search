@@ -82,7 +82,8 @@ def generate_lbp_image(img):
         img = img.reshape(img.shape[0], img.shape[1], 1)
     channel_nums = img.shape[2]
 
-    lbp_img = np.zeros(img.shape)
+    # The default eight-neighbour LBP encodes exactly eight bits.
+    lbp_img = np.empty(img.shape, dtype=np.uint8)
     for channel in range(channel_nums):
         layer = img[:, :, channel]
         lbp_img[:, :, channel] = local_binary_pattern(layer, 8, 1)
@@ -102,7 +103,7 @@ def calculate_texture_hist(mask, lbp_img):
     hist = np.array([])
 
     for channel in range(channel_nums):
-        layer = lbp_img[:, :, channel][mask]
+        layer = lbp_img[:, :, channel][mask].astype(np.float64, copy=False)
         hist = np.concatenate([hist] + [np.histogram(layer, BINS)[0]])
 
     # L1 normalize
