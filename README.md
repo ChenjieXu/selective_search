@@ -10,19 +10,21 @@ English | [简体中文](https://github.com/ChenjieXu/selective_search/blob/mast
 
 Generate candidate boxes from an RGB image without training a model. The algorithm starts with small [image segments](#Felzenszwalb) and [merges neighbouring regions](#Uijlings) by colour, texture, size and fill. Each box defines a crop. Classification and confidence scoring are separate steps.
 
-The checkout identifies itself as `1.1.1.dev0`. The 1.1.0 packages on PyPI and the personal Conda channel predate these fixes.
+[Step through the merges](https://chenjiexu.github.io/selective_search/merges.html) or run `python examples/merges.py` after installing from a checkout to create an offline `merges.html`.
 
-## Installation
+## Install 1.2.0
 
-Run `python -m pip install .` from the checkout for the latest fixes. This source revision scores size and fill by pixel count and normalizes `rgI` chromaticity per pixel while preserving original intensity. Black pixels have zero chromaticity. Boxes and ranking can differ from the pinned revision below. Record the commit and dependency versions when comparing results.
-
-Use a fresh Python 3.12 environment. This tested revision includes the region size fix for the `numpy.bool` error seen with PyPI 1.1.0 on recent NumPy and SciPy.
+Use a clean Python 3.12 environment. From the 1.2.0 checkout, run `python -m pip install .`. For a published package, check [PyPI](https://pypi.org/project/selective-search/#history) or [the maintainer's Conda channel](https://anaconda.org/ChenjieXu/selective_search/files) for 1.2.0 first. Choose one command for your environment.
 
 ```sh
-python -m pip install "https://github.com/ChenjieXu/selective_search/archive/2379e789b34e3b01e0dbe0d65020ef5c7a44c008.zip"
+python -m pip install "selective-search==1.2.0"
+# Alternative for Conda
+conda create -n proposals -c ChenjieXu -c conda-forge python=3.12 selective_search=1.2.0
 ```
 
-Use a separate environment for the pinned archive. Both the older archive and PyPI report `1.1.0`. Record the Git revision when reproducing a result. For a local Conda build, see the [release checklist](https://github.com/ChenjieXu/selective_search/blob/master/RELEASING.md#prepare).
+### Upgrading from 1.1.0
+
+Version 1.2.0 fixes the `numpy.bool` region-size error, scores size and fill by pixel count, handles near-constant hues and normalizes `rgI` per pixel. Black pixels have zero chromaticity. Boxes and ordering can change. For older results, record the exact commit and dependencies. The [historical source archive](https://github.com/ChenjieXu/selective_search/commit/2379e789b34e3b01e0dbe0d65020ef5c7a44c008) and the PyPI wheel both report 1.1.0 but differ in code.
 
 ## Quick Start
 
@@ -40,7 +42,7 @@ A box can span the whole image. Coordinates are `(left, top, right, bottom)` wit
 
 ## Parameters
 
-Start with `single` and inspect object coverage. Try `fast` for missed regions. Measure runtime and memory on a small batch before choosing `quality`. Each run uses one parameter combination and can return many boxes.
+Start with `single` and inspect object coverage. Try `fast` for missed regions. Measure runtime and memory on a small batch before choosing `quality`. For large inputs, `selective_search(image, mode="fast", n_jobs=1)` runs one segmentation at a time. The default `-1` uses available workers, capped at the number of independent colour and scale pairs. Similarity runs reuse the same initial segmentation and features.
 
 | Mode | Colour spaces | Similarity terms | Initial scales (k) | Runs |
 | --- | --- | --- | --- | ---: |

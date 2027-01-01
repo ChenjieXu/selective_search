@@ -10,19 +10,21 @@
 
 从一张 RGB 图片中生成候选框，无需训练模型。算法先将图像分成小区域，再依据颜色、纹理、大小和空间填充程度合并相邻区域。每个候选框都可以直接用于 NumPy 裁剪。算法不预测类别或置信度。相关方法见[选择性搜索论文](#Uijlings)和[图像分割论文](#Felzenszwalb)。
 
-当前开发版为 `1.1.1.dev0`。PyPI 和个人 Conda 频道中的 `1.1.0` 不含这轮修复。
+[逐步查看区域合并](https://chenjiexu.github.io/selective_search/merges.html)。从源码安装后也可以在仓库根目录运行 `python examples/merges.py`，生成可离线查看的 `merges.html`。
 
-## 安装
+## 安装 1.2.0
 
-在本地源码根目录执行 `python -m pip install .` 可使用最新修复。当前源码按像素数计算区域大小和填充相似度，逐像素归一化 `rgI` 的色度，并保留原始亮度。纯黑像素的色度为零。与下方固定版本相比，候选框和排序可能变化。复现实验时请记录提交和依赖版本。
-
-在新的 Python 3.12 环境中安装以下已验证的源码版本。它包含分区像素计数修复，可避免 PyPI 1.1.0 在新版 NumPy 与 SciPy 环境中出现的 `numpy.bool` 类型错误。
+建议使用独立的 Python 3.12 环境。使用 1.2.0 源码时，在仓库根目录执行 `python -m pip install .`。若想直接安装发布包，请先在 [PyPI](https://pypi.org/project/selective-search/#history) 或[维护者的 Conda 频道](https://anaconda.org/ChenjieXu/selective_search/files) 确认相应版本已上架。下列命令任选其一。
 
 ```sh
-python -m pip install "https://github.com/ChenjieXu/selective_search/archive/2379e789b34e3b01e0dbe0d65020ef5c7a44c008.zip"
+python -m pip install "selective-search==1.2.0"
+# 使用 Conda 时可改用下面这条命令
+conda create -n proposals -c ChenjieXu -c conda-forge python=3.12 selective_search=1.2.0
 ```
 
-固定提交和 PyPI 旧包都显示 `1.1.0`，建议分别使用独立环境，并记录 Git 提交号。如需本地构建 Conda 包，请参阅[发布检查表](https://github.com/ChenjieXu/selective_search/blob/master/RELEASING.md#prepare)。
+### 从 1.1.0 升级
+
+1.2.0 修复了 `numpy.bool` 区域大小错误，按像素数计算大小和填充相似度，处理极窄色相范围，逐像素归一化 `rgI` 色度，纯黑像素的色度为零。候选框和排序可能变化。复现实验时请记录具体提交和依赖版本。[历史源码](https://github.com/ChenjieXu/selective_search/commit/2379e789b34e3b01e0dbe0d65020ef5c7a44c008) 与 PyPI 旧包均显示 1.1.0，两者的代码有差异。
 
 ## 快速上手
 
@@ -40,7 +42,7 @@ print(box_filter(boxes, min_size=20, topN=8))
 
 ## 参数
 
-先用 `single` 看候选框能否覆盖目标。若有遗漏，再尝试 `fast`。使用 `quality` 前建议先测量耗时和内存占用。表中的次数是参数组合数量，与最终框数无关。
+先用 `single` 看候选框能否覆盖目标。若有遗漏，再尝试 `fast`。使用 `quality` 前建议先测量耗时和内存占用。大图可用 `selective_search(image, mode="fast", n_jobs=1)` 每次处理一组分割。默认 `-1` 使用可用的工作进程，数量最多与独立颜色空间和尺度组合数相同。不同相似度组合复用初始分割和特征。表中的次数是策略组合数量。
 
 | 模式 | 颜色空间 | 相似度组合 | 初始分割尺度 k | 运行次数 |
 | --- | --- | --- | --- | ---: |

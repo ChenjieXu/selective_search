@@ -1,13 +1,16 @@
 # Release checklist
 
-## Unreleased
+## 1.2.0 upgrade notes
 
-The working version is 1.1.1.dev0. Size and fill use pixel area, black pixels have finite chromaticity, and single-mode searches avoid worker startup. Nearly identical hues can differ by a few floating-point steps after RGB conversion. When NumPy rejects such a narrow finite range, the affected channel is counted as constant. The candidate boxes and their order can change. Preserve the commit and package versions when comparing experiments. The public 1.1.0 packages predate these fixes.
+- Region size and fill now use pixel count. Black pixels have finite chromaticity. Near-constant hues no longer fail when NumPy cannot construct distinct histogram edges. Expect differences from 1.1.0 in the candidate boxes and their order.
+- Each colour and scale pair shares its initial segmentation and features. Cropped masks and a priority queue replace repeated full scans. Similarity ties retain the last inserted pair. The optional keyword `n_jobs=1` limits concurrent segmentation work.
+- Run `python examples/merges.py` from the checkout for an offline walkthrough. The demonstration uses generated rectangles and requires no extra packages.
+- Record the source revision, dependency versions, input size, filtering and random-order setting for reproducible experiments.
 
 ## Prepare
 
 1. In **Actions → Publish distributions → Run workflow**, select the branch to test. Leave the tag field blank for development builds. A manual run builds both channels and retains the packages as artifacts. It cannot run either upload job. For a release candidate, repeat the run on the reviewed commit with the proposed stable tag to catch a version mismatch.
-2. Choose an unused stable version. Replace the development version in this note, `setup.py` and `selective_search/meta.yaml` together. Keep the Conda build number at zero for a new version. Review both README files and the pinned examples before changing the recommended install command.
+2. Choose an unused stable version. Update the version in this note, `setup.py`, `selective_search/meta.yaml`, both READMEs and the English and Chinese manual together. Keep the Conda build number at zero for a new version. Check that both registries have the expected version available before announcing it.
 3. From the checkout root in a disposable Python environment, set `RELEASE_TAG` to the proposed stable tag, or leave it unset for a development build. Start with an empty or absent `dist/` directory.
 
 ```sh
@@ -18,6 +21,7 @@ python -I -m pip install dist/*.whl
 python -m pip check
 python -I scripts/check_install.py "${RELEASE_TAG:-}"
 python -I -m unittest discover -s tests -v
+python -I examples/merges.py
 ```
 
 4. Activate an environment with Miniforge and conda-build. Stay at the checkout root. Create a temporary build directory outside the checkout and unpack the source distribution built in step 3.

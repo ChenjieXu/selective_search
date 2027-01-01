@@ -8,7 +8,7 @@ with open('requirements.txt') as f:
 
 setup(
     name='selective_search',
-    version='1.1.1.dev0',
+    version='1.2.0',
     python_requires='>=3.8',
     project_urls={
         'Documentation': 'https://chenjiexu.github.io/selective_search/',
